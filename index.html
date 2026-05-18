@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nano Nagle Leadership Archive — Mission Ticker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&family=Cinzel:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --amber: #f0a832;
+    --amber-bright: #ffd06a;
+    --amber-dim: #a0681a;
+    --brass: #8b6914;
+    --brass-light: #c9922a;
+    --brass-dark: #3d2a06;
+    --deep: #0a0600;
+    --parchment: #1a1000;
+    --glow: rgba(240, 168, 50, 0.18);
+    --glow-bright: rgba(255, 200, 80, 0.35);
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Dancing Script', cursive;
+  }
+
+  /* ── MAIN TICKER WRAPPER ── */
+  .ticker-stage {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 96px;
+    background: linear-gradient(180deg,
+      rgba(4,2,0,0.82) 0%,
+      rgba(10,5,0,0.96) 40%,
+      rgba(6,3,0,0.99) 100%);
+    border-top: 1px solid var(--brass-light);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Parchment texture overlay */
+  .ticker-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='96' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.6;
+  }
+
+  /* Top brass border detail */
+  .ticker-stage::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      var(--brass-dark) 5%,
+      var(--brass-light) 20%,
+      var(--amber) 50%,
+      var(--brass-light) 80%,
+      var(--brass-dark) 95%,
+      transparent 100%);
+    z-index: 10;
+  }
+
+  /* ── LEFT ICON PANEL ── */
+  .icon-panel {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 88px;
+    background: linear-gradient(90deg, rgba(10,5,0,1) 60%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .lantern-icon {
+    width: 38px;
+    height: 52px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .lantern-icon svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 6px var(--amber)) drop-shadow(0 0 14px rgba(240,168,50,0.5));
+    animation: lanternFlicker 4s ease-in-out infinite;
+  }
+
+  @keyframes lanternFlicker {
+    0%,100% { opacity: 1; filter: drop-shadow(0 0 6px var(--amber)) drop-shadow(0 0 14px rgba(240,168,50,0.5)); }
+    15%      { opacity: 0.85; filter: drop-shadow(0 0 3px var(--amber)) drop-shadow(0 0 8px rgba(240,168,50,0.3)); }
+    30%      { opacity: 1; filter: drop-shadow(0 0 8px var(--amber-bright)) drop-shadow(0 0 18px rgba(255,200,80,0.6)); }
+    60%      { opacity: 0.92; filter: drop-shadow(0 0 5px var(--amber)) drop-shadow(0 0 12px rgba(240,168,50,0.45)); }
+    80%      { opacity: 0.88; filter: drop-shadow(0 0 4px var(--amber)) drop-shadow(0 0 9px rgba(240,168,50,0.35)); }
+  }
+
+  /* ── RIGHT CONTROL PANEL ── */
+  .control-panel {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 88px;
+    background: linear-gradient(270deg, rgba(10,5,0,1) 60%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 20;
+  }
+
+  .ctrl-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--brass);
+    background: radial-gradient(circle at 35% 35%, #2a1800, #0d0700);
+    color: var(--amber);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 6px rgba(180,110,0,0.3), inset 0 1px 0 rgba(200,150,50,0.15);
+    font-family: 'Cinzel', serif;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--amber);
+    box-shadow: 0 0 12px rgba(240,168,50,0.5), inset 0 1px 0 rgba(200,150,50,0.25);
+    color: var(--amber-bright);
+  }
+
+  .speed-label {
+    font-family: 'Cinzel', serif;
+    font-size: 7px;
+    color: var(--amber-dim);
+    letter-spacing: 1px;
+    text-align: center;
+    line-height: 1;
+  }
+
+  /* ── TICKER SCROLL AREA ── */
+  .ticker-viewport {
+    position: absolute;
+    left: 88px;
+    right: 88px;
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    z-index: 5;
+  }
+
+  /* Fade edges */
+  .ticker-viewport::before,
+  .ticker-viewport::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 80px;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .ticker-viewport::before {
+    left: 0;
+    background: linear-gradient(90deg, rgba(10,5,0,0.95), transparent);
+  }
+  .ticker-viewport::after {
+    right: 0;
+    background: linear-gradient(270deg, rgba(10,5,0,0.95), transparent);
+  }
+
+  .ticker-track {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    will-change: transform;
+    position: relative;
+  }
+
+  .ticker-message {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 56px;
+    font-family: 'Dancing Script', cursive;
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--amber);
+    text-shadow:
+      0 0 12px rgba(240,168,50,0.8),
+      0 0 28px rgba(240,168,50,0.4),
+      0 0 48px rgba(180,100,0,0.25);
+    letter-spacing: 0.5px;
+    position: relative;
+    transition: opacity 0.5s;
+  }
+
+  .ticker-message.bright {
+    color: var(--amber-bright);
+    text-shadow:
+      0 0 14px rgba(255,210,80,0.95),
+      0 0 32px rgba(255,180,60,0.6),
+      0 0 56px rgba(200,120,0,0.35);
+  }
+
+  .ticker-message.alert {
+    font-size: 24px;
+    font-weight: 700;
+    color: #ffe08a;
+    letter-spacing: 2px;
+    font-family: 'Cinzel', serif;
+    text-transform: uppercase;
+    text-shadow:
+      0 0 10px rgba(255,220,100,0.9),
+      0 0 24px rgba(240,168,50,0.6);
+  }
+
+  /* Divider ornament */
+  .divider {
+    display: inline-block;
+    color: var(--brass-light);
+    font-size: 18px;
+    opacity: 0.7;
+    text-shadow: 0 0 8px rgba(200,140,40,0.6);
+    margin: 0 8px;
+  }
+
+  /* ── AMBIENT GLOW BEHIND TEXT ── */
+  .ambient-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(120,70,0,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 2;
+    animation: ambientPulse 6s ease-in-out infinite;
+  }
+
+  @keyframes ambientPulse {
+    0%,100% { opacity: 0.6; transform: translate(-50%,-50%) scale(1); }
+    50%      { opacity: 1;   transform: translate(-50%,-50%) scale(1.1); }
+  }
+
+  /* ── DUST PARTICLES ── */
+  .particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(240,168,50,0.6);
+    animation: floatParticle linear infinite;
+  }
+
+  @keyframes floatParticle {
+    0%   { transform: translateY(110%) translateX(0) scale(1); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(-20%) translateX(20px) scale(0.3); opacity: 0; }
+  }
+
+  /* ── SHADOW SWEEP ── */
+  .shadow-sweep {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 120px;
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,0.25), transparent);
+    pointer-events: none;
+    z-index: 4;
+    animation: sweep 12s linear infinite;
+  }
+
+  @keyframes sweep {
+    0%   { left: -140px; }
+    100% { left: calc(100% + 20px); }
+  }
+
+  /* ── VIGNETTE ── */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 100% at 50% 50%, transparent 50%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  /* ── SCRATCHES ── */
+  .scratches {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 7;
+    opacity: 0.08;
+    background-image:
+      repeating-linear-gradient(
+        85deg,
+        transparent,
+        transparent 40px,
+        rgba(200,160,60,0.3) 40px,
+        rgba(200,160,60,0.3) 40.5px
+      ),
+      repeating-linear-gradient(
+        92deg,
+        transparent,
+        transparent 90px,
+        rgba(200,160,60,0.15) 90px,
+        rgba(200,160,60,0.15) 90.5px
+      );
+  }
+
+  /* ── LABEL ── */
+  .archive-label {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Cinzel', serif;
+    font-size: 7.5px;
+    letter-spacing: 3.5px;
+    color: var(--brass);
+    opacity: 0.65;
+    text-transform: uppercase;
+    z-index: 18;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker-stage" id="tickerStage">
+
+  <!-- Parchment / texture overlays -->
+  <div class="ambient-glow"></div>
+  <div class="scratches"></div>
+  <div class="vignette"></div>
+  <div class="shadow-sweep"></div>
+  <div class="particles" id="particles"></div>
+
+  <!-- Archive label -->
+  <div class="archive-label">Nano Nagle Leadership Archive &nbsp;·&nbsp; Mission Intelligence Relay</div>
+
+  <!-- Left lantern icon -->
+  <div class="icon-panel">
+    <div class="lantern-icon">
+      <svg viewBox="0 0 38 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Hook -->
+        <path d="M19 2 Q19 0 22 0 Q25 0 25 3 Q25 6 19 6" stroke="#c9922a" stroke-width="1.5" fill="none"/>
+        <!-- Top cap -->
+        <rect x="10" y="6" width="18" height="5" rx="1" fill="#8b6914" stroke="#c9922a" stroke-width="0.8"/>
+        <!-- Body frame -->
+        <rect x="9" y="11" width="20" height="28" rx="3" fill="rgba(120,70,0,0.3)" stroke="#c9922a" stroke-width="1"/>
+        <!-- Glass panels -->
+        <rect x="11" y="13" width="7" height="24" rx="1" fill="rgba(255,200,50,0.12)" stroke="#a07020" stroke-width="0.5"/>
+        <rect x="20" y="13" width="7" height="24" rx="1" fill="rgba(255,200,50,0.12)" stroke="#a07020" stroke-width="0.5"/>
+        <!-- Flame glow -->
+        <ellipse cx="19" cy="27" rx="5" ry="7" fill="rgba(255,180,40,0.22)"/>
+        <ellipse cx="19" cy="29" rx="3" ry="5" fill="rgba(255,210,80,0.35)"/>
+        <path d="M19 20 Q21 24 19 28 Q17 24 19 20Z" fill="#ffd06a" opacity="0.9"/>
+        <!-- Bottom cap -->
+        <rect x="10" y="39" width="18" height="5" rx="1" fill="#8b6914" stroke="#c9922a" stroke-width="0.8"/>
+        <!-- Handle -->
+        <path d="M14 44 Q14 50 19 50 Q24 50 24 44" stroke="#c9922a" stroke-width="1.2" fill="none"/>
+        <!-- Cross bars -->
+        <line x1="9" y1="25" x2="29" y2="25" stroke="#a07020" stroke-width="0.5" opacity="0.5"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right controls -->
+  <div class="control-panel">
+    <button class="ctrl-btn" id="playPauseBtn" title="Pause / Play">⏸</button>
+    <div>
+      <div class="speed-label">PACE</div>
+      <button class="ctrl-btn" id="speedBtn" title="Change Speed" style="margin-top:4px;font-size:10px;">▶▶</button>
+    </div>
+  </div>
+
+  <!-- Scrolling viewport -->
+  <div class="ticker-viewport">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+</div>
+
+<script>
+// ─── MESSAGE BANK ────────────────────────────────────────────────────────────
+const messages = [
+  // Leadership wisdom
+  { text: "Leadership is revealed through actions, not announcements.", type: "normal" },
+  { text: "No lantern carries light alone.", type: "bright" },
+  { text: "Great leaders notice what others overlook.", type: "normal" },
+  { text: "Think before you act — then act with conviction.", type: "normal" },
+  { text: "Compassion is a form of courage.", type: "bright" },
+  { text: "The quietest voice may hold the answer.", type: "normal" },
+  { text: "Measured choices reveal wisdom.", type: "normal" },
+  { text: "Every clue tells a story. Are you listening?", type: "normal" },
+  { text: "Look carefully. Leadership leaves traces.", type: "bright" },
+  { text: "Nano led with purpose, not popularity.", type: "normal" },
+  { text: "Service often begins unnoticed.", type: "normal" },
+  { text: "Observe. Reflect. Decide.", type: "bright" },
+  { text: "One strong team sees more than one strong leader.", type: "normal" },
+  { text: "Your next clue may already be in front of you.", type: "normal" },
+  { text: "True leadership requires patience.", type: "normal" },
+  { text: "Courage and strategy belong together.", type: "bright" },
+  { text: "The lantern is passed through actions.", type: "normal" },
+  { text: "Leadership requires both heart and mind.", type: "normal" },
+  { text: "Justice begins when people pay attention.", type: "normal" },
+  { text: "Some answers require silence before action.", type: "bright" },
+
+  // Mission alerts
+  { text: "⚑  MISSION RELAY — All agents, proceed with purpose.", type: "alert" },
+  { text: "⚑  ARCHIVE SIGNAL — The archive watches those who lead.", type: "alert" },
+  { text: "⚑  INTELLIGENCE BRIEF — Observe your surroundings with care.", type: "alert" },
+  { text: "⚑  DISPATCH — Do not overlook the ordinary. It conceals the extraordinary.", type: "alert" },
+
+  // Cryptic clues
+  { text: "That which is hidden in plain sight requires open eyes, not clever hands.", type: "normal" },
+  { text: "Not all keys are made of iron.", type: "bright" },
+  { text: "The answer is close. Look to where light falls first.", type: "normal" },
+  { text: "Patterns reveal themselves to those who pause long enough to see.", type: "normal" },
+  { text: "Trust the detail. Great navigators read the smallest stars.", type: "normal" },
+  { text: "Where does the shadow fall at the hour of decision?", type: "normal" },
+  { text: "The map is only useful if you know where you stand.", type: "bright" },
+
+  // Encouragements
+  { text: "You are closer than you think. Persist.", type: "bright" },
+  { text: "Every member of this team carries a piece of the answer.", type: "normal" },
+  { text: "Do not doubt the instinct that brought you here.", type: "normal" },
+  { text: "Steady hands and clear minds unlock every chamber.", type: "normal" },
+  { text: "Your team is your greatest instrument. Use it.", type: "bright" },
+
+  // Nano Nagle wisdom
+  { text: "She walked by night so others might walk in light.", type: "normal" },
+  { text: "Nano taught us: begin where you are, with what you have.", type: "bright" },
+  { text: "To serve the forgotten is to lead with grace.", type: "normal" },
+  { text: "Education is the lantern Nano carried into every darkened street.", type: "normal" },
+  { text: "The Cork lantern still burns. Who will carry it next?", type: "bright" },
+  { text: "Faith without action leaves no trace in the world.", type: "normal" },
+  { text: "She asked not who deserves it — only who needs it.", type: "normal" },
+
+  // Teamwork
+  { text: "The strongest door yields to unified purpose.", type: "normal" },
+  { text: "Speak, listen, and act — in that order.", type: "bright" },
+  { text: "A divided team sees only half the picture.", type: "normal" },
+  { text: "Share what you know. Another mind may find the missing link.", type: "normal" },
+  { text: "The archive rewards collaboration above all.", type: "bright" },
+
+  // Reflective
+  { text: "What would you risk for a cause greater than yourself?", type: "normal" },
+  { text: "Legacy is not declared — it is built, quietly, decision by decision.", type: "normal" },
+  { text: "A leader who cannot follow cannot truly guide.", type: "bright" },
+  { text: "Virtue is rarely loud.", type: "normal" },
+  { text: "Wisdom is knowing what to ignore as much as what to pursue.", type: "normal" },
+];
+
+// ─── DIVIDERS ────────────────────────────────────────────────────────────────
+const dividers = ['✦', '⟡', '⸻', '✧', '◆', '·:·', '⟐'];
+
+// ─── SPEED SETTINGS ──────────────────────────────────────────────────────────
+const speeds = [
+  { label: '▶▶', px: 0.7, name: "Slow" },
+  { label: '▶▶▶', px: 1.4, name: "Medium" },
+  { label: '▶▶▶▶', px: 2.4, name: "Fast" },
+];
+let speedIdx = 1;
+let paused = false;
+let position = 0;
+let totalWidth = 0;
+let animFrame;
+let lastTime = null;
+
+// ─── DOM ─────────────────────────────────────────────────────────────────────
+const track = document.getElementById('tickerTrack');
+const playPauseBtn = document.getElementById('playPauseBtn');
+const speedBtn = document.getElementById('speedBtn');
+
+// ─── SHUFFLE MESSAGES ────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ─── BUILD TRACK ─────────────────────────────────────────────────────────────
+function buildTrack() {
+  track.innerHTML = '';
+  const shuffled = shuffle(messages);
+  // Build 3 copies for seamless loop
+  for (let copy = 0; copy < 3; copy++) {
+    shuffled.forEach((msg, i) => {
+      // Divider
+      const div = document.createElement('span');
+      div.className = 'divider';
+      div.textContent = dividers[Math.floor(Math.random() * dividers.length)];
+      track.appendChild(div);
+
+      // Message
+      const el = document.createElement('span');
+      el.className = 'ticker-message' + (msg.type !== 'normal' ? ' ' + msg.type : '');
+      el.textContent = msg.text;
+      track.appendChild(el);
+    });
+  }
+}
+
+buildTrack();
+
+// ─── ANIMATION LOOP ──────────────────────────────────────────────────────────
+function measureLoop() {
+  // The track is 3x the single-pass width; loop after 1/3
+  totalWidth = track.scrollWidth / 3;
+}
+
+function animate(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const delta = timestamp - lastTime;
+  lastTime = timestamp;
+
+  if (!paused) {
+    position += speeds[speedIdx].px * (delta / 16.67);
+    if (position >= totalWidth) {
+      position -= totalWidth;
+    }
+    track.style.transform = `translateX(${-position}px)`;
+  }
+
+  animFrame = requestAnimationFrame(animate);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    measureLoop();
+    animFrame = requestAnimationFrame(animate);
+  }, 200);
+});
+
+// ─── CONTROLS ────────────────────────────────────────────────────────────────
+playPauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  playPauseBtn.textContent = paused ? '▶' : '⏸';
+  if (!paused) lastTime = null;
+});
+
+speedBtn.addEventListener('click', () => {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  speedBtn.textContent = speeds[speedIdx].label;
+});
+
+// ─── PARTICLES ───────────────────────────────────────────────────────────────
+(function spawnParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 2 + 0.6;
+    p.style.cssText = `
+      width: ${size}px;
+      height: ${size}px;
+      left: ${Math.random() * 100}%;
+      bottom: ${Math.random() * 30}%;
+      opacity: ${Math.random() * 0.5 + 0.1};
+      animation-duration: ${Math.random() * 8 + 5}s;
+      animation-delay: ${Math.random() * -10}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+// ─── FLICKER INTENSITY VARIATIONS ────────────────────────────────────────────
+(function subtleFlicker() {
+  const stage = document.getElementById('tickerStage');
+  setInterval(() => {
+    if (Math.random() < 0.12) {
+      const brightness = 0.88 + Math.random() * 0.14;
+      stage.style.filter = `brightness(${brightness})`;
+      setTimeout(() => { stage.style.filter = ''; }, 80 + Math.random() * 120);
+    }
+  }, 2000);
+})();
+</script>
+</body>
+</html>
